@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard - Présences au Culte</title>
+<style>
+body {
+    font-family: "Poppins", sans-serif;
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(135deg, #f4f1ff, #fff);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.container {
+    background: white;
+    border: 2px solid #e3d9ff;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 0 25px rgba(0,0,0,0.07);
+    max-width: 95%;
+    width: 100%;
+    text-align: center;
+    overflow-x: auto;
+    box-sizing: border-box;
+}
+
+h1 { color: #4a2b87; margin-bottom: 20px; font-size: 24px; word-wrap: break-word; }
+
+label {
+    display: block;
+    margin: 10px 0 5px;
+    font-weight: 600;
+    color: #4a2b87;
+    word-wrap: break-word;
+}
+
+input, select, button {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 15px;
+    border: 1.5px solid #c7b8ea;
+    border-radius: 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+button {
+    background-color: #4a2b87;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+button:hover { background-color: #37206b; }
+
+#resetBtn { background-color:#d9534f; margin-top:10px; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    table-layout: fixed;
+    word-wrap: break-word;
+}
+
+th, td {
+    border: 1px solid #c7b8ea;
+    padding: 8px;
+    text-align: center;
+    word-wrap: break-word;
+}
+
+th { background-color: #4a2b87; color: white; }
+
+.filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.filter-group input, .filter-group select { flex: 1; min-width: 150px; }
+
+@media screen and (max-width: 600px) {
+    h1 { font-size: 20px; }
+    input, select, button { font-size: 13px; padding: 8px; }
+    table th, table td { padding: 6px; font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <div id="loginForm">
+        <h1>Connexion Dashboard</h1>
+        <label>Nom d'utilisateur :</label>
+        <input type="text" id="username" placeholder="Entrez votre nom d'utilisateur" required>
+        <label>Mot de passe :</label>
+        <input type="password" id="password" placeholder="Entrez le mot de passe" required>
+        <button id="loginBtn">Se connecter</button>
+        <p id="errorMsg" style="color:red;"></p>
+    </div>
+
+    <div id="dashboard" style="display:none;">
+        <h1>Présences au Culte</h1>
+
+        <div class="filter-group">
+            <input type="text" id="searchName" placeholder="Rechercher par nom">
+            <select id="filterCulte">
+                <option value="">Tous les cultes</option>
+            </select>
+        </div>
+
+        <table id="summaryTable">
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Numéro</th>
+                    <th>Présence</th>
+                    <th>Culte</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+
+        <button id="downloadBtn">Télécharger la liste</button>
+        <button id="resetBtn">Réinitialiser les données</button>
+    </div>
+</div>
+
+<script>
+const loginBtn = document.getElementById("loginBtn");
+const usernameInput = document.getElementById("username");
+const passwordInput = document.getElementById("password");
+const errorMsg = document.getElementById("errorMsg");
+const loginForm = document.getElementById("loginForm");
+const dashboard = document.getElementById("dashboard");
+const summaryTableBody = document.querySelector("#summaryTable tbody");
+const downloadBtn = document.getElementById("downloadBtn");
+const resetBtn = document.getElementById("resetBtn");
+const searchNameInput = document.getElementById("searchName");
+const filterCulteSelect = document.getElementById("filterCulte");
+
+let entries = [];
+
+// Connexion simple
+loginBtn.addEventListener("click", () => {
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value.trim();
+    if(username === "culte" && password === "godblessme") {
+        loginForm.style.display = "none";
+        dashboard.style.display = "block";
+        loadDashboard();
+    } else {
+        errorMsg.textContent = "Nom d'utilisateur ou mot de passe incorrect !";
+    }
+});
+
+// Charger dashboard
+function loadDashboard() {
+    entries = JSON.parse(localStorage.getItem("presenceData") || "[]");
+    updateFilterOptions();
+    displayTable();
+}
+
+// Mettre à jour les options de filtre culte
+function updateFilterOptions() {
+    const cultes = [...new Set(entries.map(e => e.culte))];
+    filterCulteSelect.innerHTML = '<option value="">Tous les cultes</option>';
+    cultes.forEach(culte => {
+        const opt = document.createElement("option");
+        opt.value = culte;
+        opt.textContent = culte;
+        filterCulteSelect.appendChild(opt);
+    });
+}
+
+// Afficher le tableau
+function displayTable() {
+    const searchTerm = searchNameInput.value.toLowerCase();
+    const selectedCulte = filterCulteSelect.value;
+    summaryTableBody.innerHTML = "";
+
+    entries
+        .filter(e => (e.nom.toLowerCase().includes(searchTerm)) &&
+                     (selectedCulte === "" || e.culte === selectedCulte))
+        .forEach(e => {
+            const row = document.createElement("tr");
+            row.innerHTML = `<td>${e.nom}</td><td>${e.telephone}</td><td>${e.presence}</td><td>${e.culte}</td><td>${e.date}</td>`;
+            summaryTableBody.appendChild(row);
+        });
+}
+
+// Événements filtres
+searchNameInput.addEventListener("input", displayTable);
+filterCulteSelect.addEventListener("change", displayTable);
+
+// Télécharger CSV
+downloadBtn.addEventListener("click", () => {
+    if(entries.length === 0){
+        alert("Aucune donnée à télécharger !");
+        return;
+    }
+    let csvContent = "Nom,Numéro,Présence,Culte,Date\n";
+    entries.forEach(e => {
+        csvContent += `${e.nom},${e.telephone},${e.presence},${e.culte},${e.date}\n`;
+    });
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = "presence.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+});
+
+// Réinitialiser les données
+resetBtn.addEventListener("click", () => {
+    if(confirm("Voulez-vous vraiment réinitialiser toutes les données ?")) {
+        localStorage.removeItem("presenceData");
+        entries = [];
+        displayTable();
+        updateFilterOptions();
+    }
+});
+</script>
+</body>
+</html>
